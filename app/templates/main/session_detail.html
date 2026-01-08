@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}تفاصيل الحلقة - نظام حجز الحلقة{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2><i class="fas fa-calendar-alt"></i> تفاصيل الحلقة</h2>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('main.sessions_list') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> رجوع
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Session Info -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">معلومات الحلقة</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-2"><strong>التاريخ:</strong></p>
+                            <p>{{ session.date.strftime('%Y-%m-%d') }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-2"><strong>وقت البداية:</strong></p>
+                            <p>{{ session.start_time.strftime('%H:%M') }}</p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-2"><strong>الحالة:</strong></p>
+                            <p>
+                                <span class="badge bg-{{ session.status|session_status_color }}">
+                                    {{ session.status|session_status_text }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-2"><strong>عدد الأدوار:</strong></p>
+                            <p><span class="badge bg-info">{{ bookings|length }}</span></p>
+                        </div>
+                    </div>
+                    {% if session.link %}
+                    <div class="row">
+                        <div class="col-12">
+                            <p class="mb-2"><strong>رابط الحلقة:</strong></p>
+                            <a href="{{ session.link }}" target="_blank" class="btn btn-sm btn-info">
+                                <i class="fas fa-link"></i> فتح الرابط
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Bookings Table -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">الأدوار المحجوزة</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>الاسم</th>
+                                <th>الهاتف</th>
+                                <th>الوقت المتوقع</th>
+                                <th>المدة</th>
+                                <th>الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if bookings %}
+                                {% for booking in bookings %}
+                                <tr>
+                                    <td><strong>{{ booking.order_number }}</strong></td>
+                                    <td>{{ booking.student.name }}</td>
+                                    <td>{{ booking.student.phone }}</td>
+                                    <td>
+                                        {% if booking.expected_time %}
+                                            {{ booking.expected_time.strftime('%H:%M') }}
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ booking.duration or booking.student.average_duration }} دقيقة</td>
+                                    <td>
+                                        <span class="badge bg-{{ booking.status|booking_status_color }}">
+                                            {{ booking.status|booking_status_text }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    لا توجد أدوار محجوزة
+                                </td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Breaks -->
+            {% if breaks %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0"><i class="fas fa-pause-circle"></i> الاستراحات</h6>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for break in breaks %}
+                    <div class="list-group-item">
+                        <p class="mb-1"><strong>{{ break.start_time.strftime('%H:%M') }}</strong></p>
+                        <small class="text-muted">{{ break.duration }} دقيقة</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Quick Stats -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-chart-bar"></i> إحصائيات</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <p class="mb-1 text-muted">إجمالي الأدوار</p>
+                        <h4>{{ bookings|length }}</h4>
+                    </div>
+                    <div class="mb-3">
+                        <p class="mb-1 text-muted">الأدوار المكتملة</p>
+                        <h4>{{ bookings|selectattr('status', 'equalto', 'completed')|list|length }}</h4>
+                    </div>
+                    <div>
+                        <p class="mb-1 text-muted">الأدوار الملغاة</p>
+                        <h4>{{ bookings|selectattr('status', 'equalto', 'cancelled')|list|length }}</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

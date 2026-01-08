@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}الرسائل والتواصل - نظام حجز الحلقة{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2><i class="fas fa-envelope"></i> الرسائل والتواصل</h2>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-paper-plane"></i> إرسال رسائل WhatsApp</h5>
+                </div>
+                <div class="card-body">
+                    <form id="messageForm">
+                        <div class="mb-3">
+                            <label for="session_id" class="form-label">اختر الحلقة *</label>
+                            <select class="form-select" id="session_id" name="session_id" required>
+                                <option value="">-- اختر حلقة --</option>
+                                {% for session in sessions %}
+                                <option value="{{ session.id }}">
+                                    {{ session.date.strftime('%Y-%m-%d') }} - {{ session.start_time.strftime('%H:%M') }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="template_id" class="form-label">اختر القالب *</label>
+                            <select class="form-select" id="template_id" name="template_id" required>
+                                <option value="">-- اختر قالب رسالة --</option>
+                                {% for template in templates %}
+                                <option value="{{ template.id }}">{{ template.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="message_type" class="form-label">نوع الإرسال *</label>
+                            <select class="form-select" id="message_type" name="message_type" required>
+                                <option value="">-- اختر --</option>
+                                <option value="individual">رسائل فردية</option>
+                                <option value="group">رسالة جماعية</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3" id="students_container" style="display:none;">
+                            <label class="form-label">اختر الطلاب</label>
+                            <div id="students_list"></div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="reset" class="btn btn-secondary">مسح</button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-paper-plane"></i> إرسال
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Templates Info -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-list"></i> القوالب المتاحة</h6>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for template in templates %}
+                    <div class="list-group-item">
+                        <p class="mb-1"><strong>{{ template.name }}</strong></p>
+                        <small class="text-muted">{{ template.content }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card shadow-sm mt-3">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0"><i class="fas fa-lightbulb"></i> المتغيرات المتاحة</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="small">
+                        <li><code>[الاسم]</code> - اسم الطالب</li>
+                        <li><code>[الدور]</code> - رقم الدور</li>
+                        <li><code>[الوقت]</code> - الوقت المتوقع</li>
+                        <li><code>[الرابط]</code> - رابط الحلقة</li>
+                        <li><code>[التاريخ]</code> - تاريخ الحلقة</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results -->
+    <div id="results" style="display:none;" class="mt-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">روابط الإرسال</h5>
+            </div>
+            <div class="card-body">
+                <div id="results_content"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('session_id').addEventListener('change', async function() {
+    const sessionId = this.value;
+    if (!sessionId) {
+        document.getElementById('students_container').style.display = 'none';
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/sessions/${sessionId}/bookings`);
+        const bookings = await response.json();
+
+        const studentsList = document.getElementById('students_list');
+        studentsList.innerHTML = '';
+
+        bookings.forEach(booking => {
+            const div = document.createElement('div');
+            div.className = 'form-check';
+            div.innerHTML = `
+                <input class="form-check-input" type="checkbox" name="booking_ids" value="${booking.id}" id="booking_${booking.id}">
+                <label class="form-check-label" for="booking_${booking.id}">
+                    ${booking.student_name} (${booking.order_number})
+                </label>
+            `;
+            studentsList.appendChild(div);
+        });
+
+        document.getElementById('students_container').style.display = 'block';
+    } catch (error) {
+        console.error('Error:', error);
+    }
+});
+
+document.getElementById('messageForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const sessionId = document.getElementById('session_id').value;
+    const templateId = document.getElementById('template_id').value;
+    const messageType = document.getElementById('message_type').value;
+    
+    const bookingIds = Array.from(document.querySelectorAll('input[name="booking_ids"]:checked'))
+        .map(el => parseInt(el.value));
+
+    if (!sessionId || !templateId || !messageType) {
+        alert('يرجى ملء جميع الحقول');
+        return;
+    }
+
+    if (messageType === 'individual' && bookingIds.length === 0) {
+        alert('يرجى اختيار طالب واحد على الأقل');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/send-whatsapp', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                type: messageType,
+                session_id: parseInt(sessionId),
+                template_id: parseInt(templateId),
+                booking_ids: bookingIds
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            const resultsContent = document.getElementById('results_content');
+            resultsContent.innerHTML = '';
+
+            data.links.forEach(link => {
+                const div = document.createElement('div');
+                div.className = 'mb-3 p-3 border rounded';
+                if (link.type === 'group') {
+                    div.innerHTML = `
+                        <p><strong>رسالة جماعية</strong></p>
+                        <a href="${link.link}" target="_blank" class="btn btn-success btn-sm">
+                            <i class="fab fa-whatsapp"></i> فتح WhatsApp
+                        </a>
+                    `;
+                } else {
+                    div.innerHTML = `
+                        <p><strong>${link.student}</strong></p>
+                        <p class="text-muted small">${link.phone}</p>
+                        <a href="${link.link}" target="_blank" class="btn btn-success btn-sm">
+                            <i class="fab fa-whatsapp"></i> إرسال
+                        </a>
+                    `;
+                }
+                resultsContent.appendChild(div);
+            });
+
+            document.getElementById('results').style.display = 'block';
+        } else {
+            alert('خطأ: ' + data.message);
+        }
+    } catch (error) {
+        alert('حدث خطأ: ' + error.message);
+    }
+});
+</script>
+{% endblock %}

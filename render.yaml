@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: halaqah-booking
+    env: python
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: gunicorn run:app
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.11.7

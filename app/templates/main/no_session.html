@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}لا توجد حلقات - نظام حجز الحلقة{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-lg text-center py-5">
+                <div class="card-body">
+                    <i class="fas fa-calendar-times fa-5x text-warning mb-3"></i>
+                    <h3 class="mb-3">لا توجد حلقات متاحة</h3>
+                    <p class="text-muted mb-4">
+                        لا توجد حلقات مجدولة أو نشطة حالياً. يرجى العودة لاحقاً.
+                    </p>
+                    <a href="{{ url_for('main.sessions_list') }}" class="btn btn-primary">
+                        <i class="fas fa-list"></i> عرض جميع الحلقات
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
